@@ -1,10 +1,9 @@
 #define GL_SILENCE_DEPRECATION
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #ifdef __APPLE__
 #include <OpenGL/gl3.h>
-#else
-#include <GL/gl.h>
 #endif
+#include "gl_ext.h"
 #include <iostream>
 #include <vector>
 
@@ -77,7 +76,7 @@ GLuint compileShader(GLenum type, const char* source) {
 }
 
 int main(int argc, char* argv[]) {
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::cerr << "SDL_Init Error: " << SDL_GetError() << std::endl;
         return 1;
     }
@@ -88,10 +87,8 @@ int main(int argc, char* argv[]) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
 
     SDL_Window* window = SDL_CreateWindow("Mandelbrot Fractal (OpenGL)", 
-                                          SDL_WINDOWPOS_CENTERED, 
-                                          SDL_WINDOWPOS_CENTERED, 
                                           WINDOW_WIDTH, WINDOW_HEIGHT, 
-                                          SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL);
+                                          SDL_WINDOW_OPENGL);
     if (window == nullptr) {
         std::cerr << "SDL_CreateWindow Error: " << SDL_GetError() << std::endl;
         SDL_Quit();
@@ -108,6 +105,8 @@ int main(int argc, char* argv[]) {
     
     // Enable VSync
     SDL_GL_SetSwapInterval(1);
+
+    load_gl_extensions();
 
     // Compile and link shaders
     GLuint vertexShader = compileShader(GL_VERTEX_SHADER, vertexShaderSource);
@@ -174,11 +173,11 @@ int main(int argc, char* argv[]) {
 
     while (running) {
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT) {
+            if (event.type == SDL_EVENT_QUIT) {
                 running = false;
             }
-            if (event.type == SDL_KEYDOWN) {
-                switch(event.key.keysym.sym) {
+            if (event.type == SDL_EVENT_KEY_DOWN) {
+                switch(event.key.key) {
                     case SDLK_ESCAPE:
                         running = false;
                         break;
@@ -198,11 +197,11 @@ int main(int argc, char* argv[]) {
                         pan_x += 0.1 / zoom;
                         needs_render = true;
                         break;
-                    case SDLK_w:
+                    case SDLK_W:
                         zoom *= 1.5;
                         needs_render = true;
                         break;
-                    case SDLK_s:
+                    case SDLK_S:
                         zoom /= 1.5;
                         needs_render = true;
                         break;
@@ -236,7 +235,7 @@ int main(int argc, char* argv[]) {
     glDeleteBuffers(1, &EBO);
     glDeleteProgram(shaderProgram);
 
-    SDL_GL_DeleteContext(glContext);
+    SDL_GL_DestroyContext(glContext);
     SDL_DestroyWindow(window);
     SDL_Quit();
 
