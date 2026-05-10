@@ -1,9 +1,9 @@
 #define GL_SILENCE_DEPRECATION
+#include <GL/glew.h>
 #include <SDL3/SDL.h>
-#ifdef __APPLE__
-#include <OpenGL/gl3.h>
+#ifdef _WIN32
+#include <windows.h>
 #endif
-#include "gl_ext.h"
 #include <iostream>
 #include <vector>
 
@@ -88,7 +88,7 @@ int main(int argc, char* argv[]) {
 
     SDL_Window* window = SDL_CreateWindow("Mandelbrot Fractal (OpenGL)", 
                                           WINDOW_WIDTH, WINDOW_HEIGHT, 
-                                          SDL_WINDOW_OPENGL);
+                                          SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN);
     if (window == nullptr) {
         std::cerr << "SDL_CreateWindow Error: " << SDL_GetError() << std::endl;
         SDL_Quit();
@@ -106,7 +106,11 @@ int main(int argc, char* argv[]) {
     // Enable VSync
     SDL_GL_SetSwapInterval(1);
 
-    load_gl_extensions();
+    glewExperimental = GL_TRUE;
+    if (glewInit() != GLEW_OK) {
+        std::cerr << "Failed to initialize GLEW" << std::endl;
+        return 1;
+    }
 
     // Compile and link shaders
     GLuint vertexShader = compileShader(GL_VERTEX_SHADER, vertexShaderSource);
@@ -176,6 +180,9 @@ int main(int argc, char* argv[]) {
             if (event.type == SDL_EVENT_QUIT) {
                 running = false;
             }
+            if (event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST) {
+                needs_render = true;
+            }
             if (event.type == SDL_EVENT_KEY_DOWN) {
                 switch(event.key.key) {
                     case SDLK_ESCAPE:
@@ -210,6 +217,10 @@ int main(int argc, char* argv[]) {
         }
 
         if (needs_render) {
+            int width, height;
+            SDL_GetWindowSizeInPixels(window, &width, &height);
+            glViewport(0, 0, width, height);
+
             glClear(GL_COLOR_BUFFER_BIT);
             
             glUseProgram(shaderProgram);
@@ -218,7 +229,7 @@ int main(int argc, char* argv[]) {
             glUniform1f(panXLoc, (float)pan_x);
             glUniform1f(panYLoc, (float)pan_y);
             glUniform1i(maxIterLoc, MAX_ITERATIONS);
-            glUniform2f(resLoc, (float)WINDOW_WIDTH, (float)WINDOW_HEIGHT);
+            glUniform2f(resLoc, (float)width, (float)height);
             
             glBindVertexArray(VAO);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);

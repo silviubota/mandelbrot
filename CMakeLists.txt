@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.18)
 project(Mandelbrot)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -19,7 +19,15 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(SDL3)
 
+FetchContent_Declare(
+    glew
+    URL https://github.com/nigels-com/glew/releases/download/glew-2.2.0/glew-2.2.0.zip
+)
+FetchContent_MakeAvailable(glew)
+
 find_package(OpenGL REQUIRED)
 
-add_executable(mandelbrot main.cpp gl_ext.cpp)
+add_executable(mandelbrot main.cpp ${glew_SOURCE_DIR}/src/glew.c)
+target_include_directories(mandelbrot PRIVATE ${glew_SOURCE_DIR}/include)
+target_compile_definitions(mandelbrot PRIVATE GLEW_STATIC)
 target_link_libraries(mandelbrot PRIVATE SDL3::SDL3-static OpenGL::GL)
